@@ -5,7 +5,7 @@ import { createClient } from "../../utils/supabase";
 import { useRouter } from "next/navigation";
 
 export default function AddLogPage() {
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date, setDate] = useState("");
   const [status, setStatus] = useState("studied");
   const [hours, setHours] = useState("");
   const [whatLearned, setWhatLearned] = useState("");
@@ -15,6 +15,10 @@ export default function AddLogPage() {
   
   const supabase = createClient();
   const router = useRouter();
+
+    useEffect(() => {
+    setDate(new Date().toISOString().split("T")[0]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
