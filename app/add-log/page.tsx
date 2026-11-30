@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createClient } from "../../utils/supabase";
 import { useRouter } from "next/navigation";
 
