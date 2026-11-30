@@ -60,41 +60,54 @@ export default function SkillsPage() {
     }
   };
 
-  if (loading) return <div className="min-h-screen bg-[#0A1628] text-white flex items-center justify-center">Loading Skills...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-[#0A1628] font-[family-name:var(--font-merriweather)] font-bold text-xl relative overflow-hidden">
+        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-200/50 rounded-full blur-[100px] z-0"></div>
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-sky-200/50 rounded-full blur-[100px] z-0"></div>
+        <span className="relative z-10">Loading Skills Matrix...</span>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-[#0A1628] p-4 md:p-10 text-white font-sans">
-      <div className="max-w-4xl mx-auto">
+    <div className="flex min-h-screen items-start justify-center bg-[#F8FAFC] p-4 md:p-8 font-[family-name:var(--font-source-sans)] relative overflow-hidden">
+      
+      {/* Background Orbs */}
+      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-200/50 rounded-full blur-[100px] z-0"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-sky-200/50 rounded-full blur-[100px] z-0"></div>
+
+      <div className="w-full max-w-4xl relative z-10 mt-10">
         
-        <div className="flex justify-between items-center mb-8 border-b border-blue-900/40 pb-4">
+        <div className="flex justify-between items-center mb-8 border-b border-white/60 pb-4">
           <div>
-            <h1 className="text-3xl font-bold">My Skills</h1>
-            <p className="text-gray-400 text-sm mt-1">Track your progress. Level up.</p>
+            <h1 className="text-3xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628]">My Skills</h1>
+            <p className="text-gray-500 text-sm mt-1">Track your progress. Level up.</p>
           </div>
-          <button onClick={() => router.push("/dashboard")} className="px-4 py-2 text-sm bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors">
+          <button onClick={() => router.push("/dashboard")} className="px-5 py-2 text-sm bg-white/50 backdrop-blur-md border border-white/80 rounded-lg hover:bg-white/80 transition-colors font-semibold text-gray-700 shadow-sm">
             Back to Dashboard
           </button>
         </div>
 
         {/* Add Skill Form */}
-        <form onSubmit={addSkill} className="bg-[#111f36] p-6 rounded-2xl border border-blue-900/30 mb-8 flex flex-col md:flex-row gap-4 items-end">
+        <form onSubmit={addSkill} className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.08)] p-6 rounded-2xl mb-10 flex flex-col md:flex-row gap-4 items-end">
           <div className="flex-1 w-full">
-            <label className="block text-sm font-medium text-gray-400 mb-2">Skill Name</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Skill Name</label>
             <input 
               type="text" 
               value={newSkill}
               onChange={(e) => setNewSkill(e.target.value)}
               placeholder="e.g., React.js, English, Ethical Hacking"
-              className="w-full px-4 py-3 bg-[#0A1628] border border-blue-900/50 rounded-lg focus:outline-none focus:border-blue-500 text-white"
+              className="w-full px-4 py-3 bg-white/50 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 backdrop-blur-sm transition-all"
               required
             />
           </div>
-          <div className="w-full md:w-32">
-            <label className="block text-sm font-medium text-gray-400 mb-2">Level (1-5)</label>
+          <div className="w-full md:w-48">
+            <label className="block text-sm font-semibold text-gray-700 mb-1">Level (1-5)</label>
             <select 
               value={level}
               onChange={(e) => setLevel(Number(e.target.value))}
-              className="w-full px-4 py-3 bg-[#0A1628] border border-blue-900/50 rounded-lg focus:outline-none focus:border-blue-500 text-white"
+              className="w-full px-4 py-3 bg-white/50 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 backdrop-blur-sm transition-all"
             >
               <option value={1}>1 - Beginner</option>
               <option value={2}>2 - Learning</option>
@@ -103,32 +116,33 @@ export default function SkillsPage() {
               <option value={5}>5 - Expert</option>
             </select>
           </div>
-          <button type="submit" className="w-full md:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-bold transition-colors">
+          <button type="submit" className="w-full md:w-auto px-8 py-3 bg-[#0A1628] hover:bg-[#1E293B] text-white rounded-lg font-bold transition-colors shadow-md">
             + Add Skill
           </button>
         </form>
 
         {/* Skills List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {skills.length === 0 ? (
-            <p className="text-gray-500 col-span-2 text-center py-10">No skills added yet. Add your first skill above!</p>
+            <p className="text-gray-500 col-span-2 text-center py-10 font-medium">No skills added yet. Add your first skill above!</p>
           ) : (
             skills.map((skill) => (
-              <div key={skill.id} className="bg-[#111f36] p-6 rounded-2xl border border-blue-900/30 flex justify-between items-center group shadow-lg">
+              <div key={skill.id} className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.06)] p-6 rounded-2xl flex justify-between items-center group">
                 <div>
-                  <h3 className="text-xl font-bold text-white">{skill.name}</h3>
-                  <div className="flex items-center gap-2 mt-2">
-                    <div className="flex gap-1">
+                  <h3 className="text-xl font-bold text-[#0A1628] mb-3">{skill.name}</h3>
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1.5">
                       {[1, 2, 3, 4, 5].map((star) => (
-                        <div key={star} className={`w-3 h-3 rounded-full ${star <= skill.level ? 'bg-blue-500' : 'bg-gray-700'}`}></div>
+                        <div key={star} className={`w-3.5 h-3.5 rounded-full shadow-sm ${star <= skill.level ? 'bg-[#38BDF8]' : 'bg-gray-200'}`}></div>
                       ))}
                     </div>
-                    <span className="text-sm text-gray-400">Level {skill.level}</span>
+                    <span className="text-sm font-semibold text-gray-500 ml-2">Level {skill.level}</span>
                   </div>
                 </div>
                 <button 
                   onClick={() => deleteSkill(skill.id)}
-                  className="text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-2 hover:bg-red-500/10 rounded-lg"
+                  className="text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-3 hover:bg-red-50 rounded-xl backdrop-blur-sm"
+                  title="Delete Skill"
                 >
                   🗑️
                 </button>

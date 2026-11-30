@@ -16,7 +16,7 @@ export default function AddLogPage() {
   const supabase = createClient();
   const router = useRouter();
 
-    useEffect(() => {
+  useEffect(() => {
     setDate(new Date().toISOString().split("T")[0]);
   }, []);
 
@@ -53,150 +53,121 @@ export default function AddLogPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A1628] p-4 md:p-10 text-white font-sans flex justify-center items-center relative overflow-hidden">
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4 md:p-8 font-[family-name:var(--font-source-sans)] relative overflow-hidden">
       
-      {/* Background Glows */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl -ml-20 -mt-20 pointer-events-none"></div>
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl -mr-20 -mb-20 pointer-events-none"></div>
+      {/* Background Orbs */}
+      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-200/50 rounded-full blur-[100px] z-0"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-sky-200/50 rounded-full blur-[100px] z-0"></div>
 
-      <div className="w-full max-w-3xl bg-[#111f36]/80 backdrop-blur-xl p-8 md:p-10 rounded-3xl shadow-2xl border border-blue-900/50 relative z-10">
+      <div className="w-full max-w-2xl relative z-10">
         
-        <div className="mb-8 border-b border-blue-900/40 pb-6 text-center">
-          <h1 className="text-3xl font-bold text-white tracking-tight">Today's Accountability</h1>
-          <p className="text-blue-400 text-sm mt-2 font-medium">Be 100% honest. The system is watching.</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Transparent Glass Card */}
+        <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.08)] p-8 md:p-10 rounded-2xl">
           
-          {/* Date Field */}
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">Date</label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full px-5 py-3 bg-[#0A1628] border border-blue-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-white transition-all"
-              required
-            />
+          <div className="mb-8 border-b border-white/60 pb-4 text-center">
+            <h1 className="text-2xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628]">Log Your Progress</h1>
+            <p className="text-gray-500 text-sm mt-1">Be honest with yourself. No shortcuts.</p>
           </div>
 
-          {/* Status Selection - The Motivational Part */}
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">Did you study today?</label>
-            <div className="grid grid-cols-2 gap-4">
-              <button
-                type="button"
-                onClick={() => setStatus("studied")}
-                className={`py-4 rounded-xl font-bold text-lg border-2 transition-all duration-300 flex items-center justify-center gap-2 ${
-                  status === "studied" 
-                    ? "bg-emerald-500/20 border-emerald-500 text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.3)] scale-[1.02]" 
-                    : "bg-[#0A1628] border-blue-900/50 text-gray-500 hover:border-emerald-500/50 hover:text-emerald-400"
-                }`}
-              >
-                {status === "studied" ? "🔥 I Conquered Today" : "I Studied"}
-              </button>
-              
-              <button
-                type="button"
-                onClick={() => setStatus("wasted")}
-                className={`py-4 rounded-xl font-bold text-lg border-2 transition-all duration-300 flex items-center justify-center gap-2 ${
-                  status === "wasted" 
-                    ? "bg-red-500/20 border-red-500 text-red-400 shadow-[0_0_20px_rgba(239,68,68,0.3)] scale-[1.02]" 
-                    : "bg-[#0A1628] border-blue-900/50 text-gray-500 hover:border-red-500/50 hover:text-red-400"
-                }`}
-              >
-                {status === "wasted" ? "💀 I Wasted It" : "I Wasted"}
-              </button>
-            </div>
-          </div>
-
-          {/* If Studied */}
-          {status === "studied" && (
-            <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">Hours Invested</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">Date</label>
                 <input
-                  type="number"
-                  step="0.5"
-                  value={hours}
-                  onChange={(e) => setHours(e.target.value)}
-                  className="w-full px-5 py-3 bg-[#0A1628] border border-blue-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder-gray-600 transition-all"
-                  placeholder="e.g., 2.5"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="w-full px-4 py-3 bg-white/50 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 transition-all backdrop-blur-sm"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">What did you learn?</label>
-                <textarea
-                  value={whatLearned}
-                  onChange={(e) => setWhatLearned(e.target.value)}
-                  className="w-full px-5 py-3 bg-[#0A1628] border border-blue-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder-gray-600 transition-all"
-                  rows={3}
-                  placeholder="e.g., React components and props"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">Practical Work (Optional)</label>
-                <textarea
-                  value={practicalWork}
-                  onChange={(e) => setPracticalWork(e.target.value)}
-                  className="w-full px-5 py-3 bg-[#0A1628] border border-blue-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-white placeholder-gray-600 transition-all"
-                  rows={2}
-                  placeholder="e.g., Built a small navbar project"
-                />
+                <label className="block text-sm font-semibold text-gray-700 mb-1">Status</label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  className="w-full px-4 py-3 bg-white/50 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 transition-all backdrop-blur-sm"
+                >
+                  <option value="studied">Studied ✅</option>
+                  <option value="wasted">Wasted ❌</option>
+                </select>
               </div>
             </div>
-          )}
 
-          {/* If Wasted - The Guilt Trip */}
-          {status === "wasted" && (
-            <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
-              <div className="bg-red-900/20 border border-red-900/50 p-4 rounded-xl text-red-400 text-sm mb-4">
-                ⚠️ Warning: Wasted days are permanently recorded. Your future self will see this. Be honest about why you failed today.
-              </div>
+            {status === "studied" ? (
+              <>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Hours Studied</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={hours}
+                    onChange={(e) => setHours(e.target.value)}
+                    className="w-full px-4 py-3 bg-white/50 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 transition-all placeholder-gray-400 backdrop-blur-sm"
+                    placeholder="e.g., 2.5"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">What did you learn?</label>
+                  <textarea
+                    value={whatLearned}
+                    onChange={(e) => setWhatLearned(e.target.value)}
+                    className="w-full px-4 py-3 bg-white/50 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 transition-all placeholder-gray-400 backdrop-blur-sm"
+                    rows={3}
+                    placeholder="e.g., React components and props"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Practical Work (Optional)</label>
+                  <textarea
+                    value={practicalWork}
+                    onChange={(e) => setPracticalWork(e.target.value)}
+                    className="w-full px-4 py-3 bg-white/50 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 transition-all placeholder-gray-400 backdrop-blur-sm"
+                    rows={2}
+                    placeholder="e.g., Built a small navbar project"
+                  />
+                </div>
+              </>
+            ) : (
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-wider">Why did you waste today?</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">Waste Reason</label>
                 <input
                   type="text"
                   value={whatLearned}
                   onChange={(e) => setWhatLearned(e.target.value)}
-                  className="w-full px-5 py-3 bg-[#0A1628] border border-red-900/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 text-white placeholder-gray-600 transition-all"
-                  placeholder="e.g., Sick, Busy, No mood, TikTok..."
+                  className="w-full px-4 py-3 bg-white/50 border border-red-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-900 transition-all placeholder-gray-400 backdrop-blur-sm"
+                  placeholder="e.g., Sick, Busy, No mood"
                   required
                 />
               </div>
+            )}
+
+            {message && (
+              <p className={`text-sm text-center p-3 rounded-lg border font-medium backdrop-blur-sm ${message.includes('Error') ? 'bg-red-50/80 text-red-600 border-red-200' : 'bg-emerald-50/80 text-emerald-600 border-emerald-200'}`}>
+                {message}
+              </p>
+            )}
+
+            <div className="flex gap-4 pt-4 border-t border-white/60">
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard")}
+                className="w-1/3 py-3 px-4 bg-white/50 border border-white/80 hover:bg-white/80 text-gray-700 rounded-lg font-semibold transition-colors backdrop-blur-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-2/3 py-3 px-4 bg-[#0A1628] hover:bg-[#1E293B] text-white rounded-lg font-bold transition-colors disabled:opacity-50 shadow-md"
+              >
+                {loading ? "Saving..." : "Save & Start Quiz"}
+              </button>
             </div>
-          )}
-
-          {message && (
-            <p className={`text-sm text-center p-3 rounded-lg border font-medium ${message.includes('Error') ? 'bg-red-900/20 text-red-400 border-red-900/50' : 'bg-emerald-900/20 text-emerald-400 border-emerald-900/50'}`}>
-              {message}
-            </p>
-          )}
-
-          {/* Action Buttons */}
-          <div className="flex gap-4 pt-6">
-            <button
-              type="button"
-              onClick={() => router.push("/dashboard")}
-              className="w-1/3 py-4 px-4 bg-transparent border border-gray-600 hover:border-gray-400 text-gray-400 hover:text-white rounded-xl font-medium transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className={`w-2/3 py-4 px-4 rounded-xl font-bold text-lg tracking-wide transition-all duration-300 disabled:opacity-50 ${
-                status === 'studied' 
-                  ? 'bg-emerald-600 hover:bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_30px_rgba(16,185,129,0.5)]' 
-                  : 'bg-red-600 hover:bg-red-500 shadow-[0_0_20px_rgba(239,68,68,0.3)] hover:shadow-[0_0_30px_rgba(239,68,68,0.5)]'
-              }`}
-            >
-              {loading ? "Saving Data..." : status === 'studied' ? "Lock In The Progress ✅" : "Accept Defeat ❌"}
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );

@@ -5,12 +5,14 @@ import { createClient } from "../../utils/supabase";
 import { useRouter } from "next/navigation";
 import CalendarHeatmap from "react-calendar-heatmap";
 import "react-calendar-heatmap/dist/styles.css";
+import MonthlyReportPopup from "../components/MonthlyReportPopup";
 
 export default function DashboardPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [todayLog, setTodayLog] = useState<any>(null);
-  const [stats, setStats] = useState({ streak: 0, studiedThisWeek: 0, verified: 0 });
+  // Stats state updated to handle the new logic
+  const [stats, setStats] = useState({ streak: 0, studiedThisMonth: 0, daysPassed: 1, verified: 0 });
   const [heatmapData, setHeatmapData] = useState<any[]>([]);
   
   const supabase = createClient();
@@ -25,8 +27,15 @@ export default function DashboardPage() {
       }
       
       setUserEmail(user.email ?? "User");
-      const today = new Date().toISOString().split("T")[0];
       
+      const today = new Date();
+      const todayString = today.toISOString().split("T")[0];
+      const currentDayOfMonth = today.getDate(); // Aaj ki tareekh (e.g. 14)
+      
+      // Is mahine ka pehla din nikalne ke liye
+      const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split("T")[0];
+      
+      // Database se saare logs fetch karein
       const { data: logs } = await supabase
         .from("daily_logs")
         .select("*")
@@ -34,23 +43,35 @@ export default function DashboardPage() {
         .order("log_date", { ascending: false });
 
       if (logs && logs.length > 0) {
-        const todayData = logs.find(log => log.log_date === today);
+        // Aaj ka log dhoondein
+        const todayData = logs.find(log => log.log_date === todayString);
         setTodayLog(todayData);
 
+        // Is mahine ke sirf wo logs filter karein jo aaj tak ke hain
+        const currentMonthLogs = logs.filter(log => log.log_date >= firstDayOfMonth && log.log_date <= todayString);
+        
+        // Is mahine mein kitne din parha (Studied)
+        const studiedThisMonthCount = currentMonthLogs.filter(l => l.status === 'studied').length;
+        
+        // Total verified logs (all time)
         const verifiedCount = logs.filter(l => l.verification_status === 'verified').length;
-        const studiedCount = logs.filter(l => l.status === 'studied').length;
         
         setStats({
           streak: 0, 
-          studiedThisWeek: studiedCount,
+          studiedThisMonth: studiedThisMonthCount,
+          daysPassed: currentDayOfMonth, // Aaj ki tareekh (14)
           verified: verifiedCount
         });
 
+        // Heatmap ke liye data
         const heatmapFormatted = logs.map(log => ({
           date: log.log_date,
           count: log.status === 'studied' ? (log.verification_status === 'verified' ? 3 : 2) : 1
         }));
         setHeatmapData(heatmapFormatted);
+      } else {
+        // Agar koi log nahi hai, to bas mahine ke din set karein
+        setStats(prev => ({ ...prev, daysPassed: currentDayOfMonth }));
       }
       
       setLoading(false);
@@ -64,124 +85,146 @@ export default function DashboardPage() {
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-[#0A1628] text-blue-400 font-medium">Loading Dashboard...</div>;
+    return <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-[#0A1628] font-[family-name:var(--font-merriweather)] font-bold text-xl">Loading Dashboard...</div>;
   }
 
   return (
-    <div className="min-h-screen bg-[#0A1628] p-4 md:p-10 text-white font-sans">
-      <div className="max-w-5xl mx-auto">
+    <div className="min-h-screen bg-[#F8FAFC] font-[family-name:var(--font-source-sans)] relative overflow-hidden">
+      
+      {/* Background Orbs */}
+      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-200/50 rounded-full blur-[100px] z-0"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-sky-200/50 rounded-full blur-[100px] z-0"></div>
+
+      <div className="relative z-10">
         
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 pb-6 border-b border-blue-900/40 gap-4">
-          <div>
-            <p className="text-blue-400 text-sm font-semibold uppercase tracking-widest mb-1">Player Profile</p>
-            <h1 className="text-3xl font-bold text-white">Welcome Back, AbdurRahman</h1>
-            <p className="text-gray-500 text-sm mt-1">{userEmail}</p>
+        {/* Transparent Glass Header */}
+        <header className="bg-white/40 backdrop-blur-lg border-b border-white/60 sticky top-0 shadow-[0_4px_30px_rgba(0,0,0,0.03)]">
+          <div className="max-w-5xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 bg-[#0A1628] text-white rounded-lg flex items-center justify-center text-xl font-bold shadow-md">
+                A
+              </div>
+              <div>
+                <h1 className="text-lg font-[family-name:var(--font-merriweather)] font-bold tracking-wide text-[#0A1628]">
+                  This Is Abd-ur-Rahman
+                </h1>
+                <p className="text-gray-500 text-xs font-semibold uppercase tracking-wider">
+                  Student Dashboard
+                </p>
+              </div>
+            </div>
+
+            <nav className="flex flex-wrap gap-6 text-sm font-semibold text-gray-500">
+              <button onClick={() => router.push("/report")} className="hover:text-[#0A1628] transition-colors">Monthly Report</button>
+              <button onClick={() => router.push("/skills")} className="hover:text-[#0A1628] transition-colors">My Skills</button>
+              <button onClick={handleLogout} className="text-red-500 hover:text-red-700 transition-colors">Logout</button>
+            </nav>
           </div>
+        </header>
+
+        <MonthlyReportPopup />
+
+        <main className="max-w-5xl mx-auto px-6 py-10">
           
-          {/* Navigation Buttons (Skills + Monthly Report) */}
-          <div className="flex flex-wrap gap-3">
+          {/* Welcome Section (Scholar replaced with Abd-ur-Rahman) */}
+          <div className="mb-10">
+            <h2 className="text-3xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628]">
+              Welcome back, Abd-ur-Rahman.
+            </h2>
+            <p className="text-gray-500 mt-2 text-sm">{userEmail}</p>
+          </div>
+
+          {/* Transparent Glass Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6">
+              <p className="text-xs font-bold tracking-widest text-gray-500 uppercase mb-1">Current Streak</p>
+              <div className="flex items-baseline gap-2">
+                <p className="text-5xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628]">{stats.streak}</p>
+                <p className="text-gray-500 font-semibold uppercase tracking-wider text-sm">Days</p>
+              </div>
+            </div>
+            
+            {/* Total Studied Logic Added Here */}
+            <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6">
+              <p className="text-xs font-bold tracking-widest text-gray-500 uppercase mb-1">Days Studied</p>
+              <div className="flex items-baseline gap-2">
+                <p className="text-5xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628]">
+                  {stats.studiedThisMonth}
+                </p>
+                <p className="text-gray-500 font-semibold uppercase tracking-wider text-sm">
+                  / {stats.daysPassed} Days
+                </p>
+              </div>
+            </div>
+            
+            <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6">
+              <p className="text-xs font-bold tracking-widest text-gray-500 uppercase mb-1">Verified By AI</p>
+              <div className="flex items-baseline gap-2">
+                <p className="text-5xl font-[family-name:var(--font-merriweather)] font-bold text-emerald-600">{stats.verified}</p>
+                <p className="text-gray-500 font-semibold uppercase tracking-wider text-sm">Times</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Transparent Glass Chart Section */}
+          <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6 mb-10">
+            <div className="flex justify-between items-end mb-4">
+              <h3 className="text-xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628]">Academic Consistency</h3>
+              <div className="flex gap-3 text-xs font-semibold text-gray-500">
+                <span className="flex items-center gap-1"><span className="w-2 h-2 bg-[#38BDF8] rounded-full"></span> Studied</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 bg-emerald-500 rounded-full"></span> Verified</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 bg-red-500 rounded-full"></span> Wasted</span>
+              </div>
+            </div>
+            
+            <div className="overflow-x-auto text-black">
+              <CalendarHeatmap
+                startDate={new Date(new Date().setMonth(new Date().getMonth() - 6))}
+                endDate={new Date()}
+                values={heatmapData}
+                classForValue={(value) => {
+                  if (!value) return 'color-empty';
+                  if (value.count === 3) return 'color-verified';
+                  if (value.count === 2) return 'color-studied';
+                  return 'color-wasted';
+                }}
+              />
+            </div>
+            <style jsx>{`
+              :global(.react-calendar-heatmap .color-empty) { fill: #E2E8F0; }
+              :global(.react-calendar-heatmap .color-verified) { fill: #10B981; }
+              :global(.react-calendar-heatmap .color-studied) { fill: #38BDF8; }
+              :global(.react-calendar-heatmap .color-wasted) { fill: #EF4444; }
+              :global(.react-calendar-heatmap text) { fill: #64748B; font-size: 10px; font-family: var(--font-source-sans); }
+            `}</style>
+          </div>
+
+          {/* Action Button */}
+          <div className="text-center">
             <button 
-              onClick={() => router.push("/report")}
-              className="px-4 py-2 text-sm text-emerald-400 hover:text-white border border-emerald-900/50 hover:border-emerald-500 hover:bg-emerald-900/20 rounded-lg transition-all"
+              onClick={() => router.push("/add-log")}
+              className="px-10 py-4 bg-[#0A1628] hover:bg-[#1E293B] text-white rounded-xl font-bold text-lg transition-all shadow-[0_10px_20px_rgba(10,22,40,0.2)] hover:shadow-[0_15px_25px_rgba(10,22,40,0.3)] transform hover:-translate-y-1"
             >
-              Monthly Report
-            </button>
-            <button 
-              onClick={() => router.push("/skills")}
-              className="px-4 py-2 text-sm text-blue-400 hover:text-white border border-blue-900/50 hover:border-blue-500 hover:bg-blue-900/20 rounded-lg transition-all"
-            >
-              My Skills
-            </button>
-            <button 
-              onClick={handleLogout}
-              className="px-4 py-2 text-sm text-gray-400 hover:text-red-400 border border-gray-700 hover:border-red-900/50 rounded-lg transition-colors"
-            >
-              Exit System
+              + Add Today's Learning
             </button>
           </div>
-        </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-          <div className="bg-[#111f36] p-6 rounded-2xl border border-blue-900/30 shadow-lg relative overflow-hidden group">
-            <p className="text-gray-400 text-sm font-medium mb-1">Current Streak</p>
-            <div className="flex items-end gap-2">
-              <p className="text-4xl font-bold text-white">{stats.streak}</p>
-              <p className="text-orange-400 mb-1 font-medium">Days 🔥</p>
+          {/* Transparent Glass Today's Status */}
+          {todayLog && (
+            <div className="mt-10 bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6 flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628] mb-1">Today's Status</h3>
+                <p className="text-gray-600 text-sm">You marked today as <span className="font-semibold text-[#0A1628] uppercase">{todayLog.status}</span>.</p>
+              </div>
+              <div>
+                {todayLog.verification_status === 'verified' && <span className="px-4 py-2 bg-emerald-500/10 text-emerald-700 rounded-lg text-sm font-bold border border-emerald-500/20 backdrop-blur-sm">✅ AI Verified</span>}
+                {todayLog.verification_status === 'failed' && <span className="px-4 py-2 bg-red-500/10 text-red-700 rounded-lg text-sm font-bold border border-red-500/20 backdrop-blur-sm">❌ Failed</span>}
+                {todayLog.verification_status === 'pending' && <span className="px-4 py-2 bg-gray-500/10 text-gray-700 rounded-lg text-sm font-bold border border-gray-500/20 backdrop-blur-sm">⏳ Pending</span>}
+              </div>
             </div>
-          </div>
-          
-          <div className="bg-[#111f36] p-6 rounded-2xl border border-blue-900/30 shadow-lg relative overflow-hidden group">
-            <p className="text-gray-400 text-sm font-medium mb-1">Total Studied</p>
-            <div className="flex items-end gap-2">
-              <p className="text-4xl font-bold text-white">{stats.studiedThisWeek}</p>
-              <p className="text-blue-400 mb-1 font-medium">Days</p>
-            </div>
-          </div>
-          
-          <div className="bg-[#111f36] p-6 rounded-2xl border border-blue-900/30 shadow-lg relative overflow-hidden group">
-            <p className="text-gray-400 text-sm font-medium mb-1">Verified Logs</p>
-            <div className="flex items-end gap-2">
-              <p className="text-4xl font-bold text-white">{stats.verified}</p>
-              <p className="text-emerald-400 mb-1 font-medium">Times</p>
-            </div>
-          </div>
-        </div>
+          )}
 
-        {/* Heatmap Section */}
-        <div className="bg-[#111f36] p-6 rounded-2xl border border-blue-900/30 shadow-lg mb-10 overflow-x-auto">
-          <h3 className="text-lg font-bold text-white mb-4">Activity Heatmap</h3>
-          <div className="min-w-[600px] text-black">
-            <CalendarHeatmap
-              startDate={new Date(new Date().setMonth(new Date().getMonth() - 6))}
-              endDate={new Date()}
-              values={heatmapData}
-              classForValue={(value) => {
-                if (!value) return 'color-empty';
-                if (value.count === 3) return 'color-verified';
-                if (value.count === 2) return 'color-studied';
-                return 'color-wasted';
-              }}
-            />
-          </div>
-          <style jsx>{`
-            :global(.react-calendar-heatmap .color-empty) { fill: #0A1628; }
-            :global(.react-calendar-heatmap .color-verified) { fill: #10B981; }
-            :global(.react-calendar-heatmap .color-studied) { fill: #3B82F6; }
-            :global(.react-calendar-heatmap .color-wasted) { fill: #EF4444; }
-            :global(.react-calendar-heatmap text) { fill: #9CA3AF; font-size: 10px; }
-          `}</style>
-        </div>
-
-        {/* Today's Status */}
-        {todayLog && (
-          <div className="bg-[#111f36] rounded-2xl border border-blue-900/30 p-6 mb-10 flex items-center justify-between shadow-lg">
-            <div>
-              <h3 className="text-lg font-bold text-white mb-1">Today's Status</h3>
-              <p className="text-gray-400 text-sm">You marked today as <span className={todayLog.status === 'studied' ? 'text-emerald-400' : 'text-red-400'}>{todayLog.status}</span></p>
-            </div>
-            <div>
-              {todayLog.verification_status === 'verified' && <span className="px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-sm font-bold border border-emerald-500/30">✅ Verified</span>}
-              {todayLog.verification_status === 'failed' && <span className="px-3 py-1 bg-red-500/20 text-red-400 rounded-full text-sm font-bold border border-red-500/30">❌ Failed</span>}
-              {todayLog.verification_status === 'pending' && <span className="px-3 py-1 bg-gray-500/20 text-gray-400 rounded-full text-sm font-bold border border-gray-500/30">⏳ Pending</span>}
-            </div>
-          </div>
-        )}
-
-        {/* Action Button */}
-        <div className="bg-[#111f36] rounded-2xl border border-blue-900/30 p-12 text-center shadow-lg">
-          <h2 className="text-2xl font-bold text-white mb-3">Aaj kya seekha?</h2>
-          <p className="text-gray-400 mb-8 max-w-md mx-auto">Sach bolne ka waqt aa gaya hai. Apni aaj ki learning log karein aur AI se verify karwayen.</p>
-          
-          <button 
-            onClick={() => router.push("/add-log")}
-            className="px-10 py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-lg shadow-[0_0_20px_rgba(37,99,235,0.4)] hover:shadow-[0_0_30px_rgba(37,99,235,0.6)] transition-all transform hover:-translate-y-1"
-          >
-            + Log Today's Progress
-          </button>
-        </div>
-
+        </main>
       </div>
     </div>
   );
