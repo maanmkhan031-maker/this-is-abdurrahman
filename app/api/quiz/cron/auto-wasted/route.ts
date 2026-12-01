@@ -1,23 +1,33 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { getPakistanDate } from "@/utils/date";
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
   try {
-    // Supabase Admin Client (Service Role Key ke sath)
+    // 1. Security Check (Header check)
+    const authHeader = req.headers.get('authorization');
+    const expectedToken = `Bearer ${process.env.CRON_SECRET || 'my_super_secret_key_123'}`;
+    
+    if (authHeader !== expectedToken) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // 2. Supabase Admin Client
     const supabaseAdmin = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY! // Yeh key ab hum Netlify mein add kar chuke hain
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
 
-    const today = new Date().toISOString().split("T")[0];
+    // 3. Aaj ki Pakistan date
+    const today = getPakistanDate();
 
-    // Saare users ko check karein
-    const { data: users, error: usersError } = await supabaseAdmin.auth.admin.listUsers();
+    // 4. Users check karein
+    const { data: users, error: usersError } = await supabaseAdmin.from("profiles").select("id");
     if (usersError) throw usersError;
 
     let wastedCount = 0;
 
-    for (const user of users.users) {
+    for (const user of users) {
       // Check karein ke aaj ka log mojood hai ya nahi
       const { data: logs } = await supabaseAdmin
         .from("daily_logs")
