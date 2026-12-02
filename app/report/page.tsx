@@ -23,48 +23,42 @@ export default function ReportPage() {
       }
 
       const now = new Date();
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split("T")[0];
-      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split("T")[0];
-      
+      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       const monthName = now.toLocaleString('default', { month: 'long', year: 'numeric' });
       setCurrentMonth(monthName);
 
-      const { data: logs } = await supabase
-        .from("daily_logs")
-        .select("*")
-        .eq("user_id", user.id)
-        .gte("log_date", firstDay)
-        .lte("log_date", lastDay);
+      // Naye API route se report fetch karein
+      try {
+        const res = await fetch("/api/report/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ monthKey }),
+        });
 
-      if (logs) {
-        const studied = logs.filter(l => l.status === 'studied');
-        const verified = logs.filter(l => l.verification_status === 'verified');
-        const wasted = logs.filter(l => l.status === 'wasted');
-        const totalHours = studied.reduce((sum, log) => sum + (Number(log.hours) || 0), 0);
-        const practicalDays = studied.filter(l => l.practical_work && l.practical_work.length > 0).length;
+        if (!res.ok) {
+          const err = await res.json();
+          alert("Report load failed: " + err.error);
+          return;
+        }
+
+        const { report } = await res.json();
         
-        const consistency = studied.length > 0 ? Math.round((studied.length / 30) * 100) : 0;
-        const verificationScore = studied.length > 0 ? Math.round((verified.length / studied.length) * 100) : 0;
-
-        let verdict = "Poor";
+        // Verdict ke hisaab se color set karein
         let verdictColor = "text-red-500";
-        if (consistency >= 80) { verdict = "Excellent"; verdictColor = "text-emerald-600"; }
-        else if (consistency >= 60) { verdict = "Good"; verdictColor = "text-[#38BDF8]"; }
-        else if (consistency >= 40) { verdict = "Average"; verdictColor = "text-yellow-600"; }
+        if (report.verdict === "Excellent") verdictColor = "text-emerald-600";
+        else if (report.verdict === "Good") verdictColor = "text-[#38BDF8]";
+        else if (report.verdict === "Average") verdictColor = "text-yellow-600";
 
         setReportData({
-          studiedDays: studied.length,
-          verifiedDays: verified.length,
-          wastedDays: wasted.length,
-          totalHours,
-          practicalDays,
-          consistency,
-          verificationScore,
-          verdict,
+          ...report,
           verdictColor
         });
+
+      } catch (err) {
+        alert("Network error loading report");
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchMonthlyData();
   }, [router, supabase]);
@@ -81,13 +75,13 @@ export default function ReportPage() {
     const tableData = [
       ["Metric", "Value"],
       ["Verdict", reportData.verdict],
-      ["Days Studied", `${reportData.studiedDays}`],
-      ["Days Verified", `${reportData.verifiedDays}`],
-      ["Days Wasted", `${reportData.wastedDays}`],
-      ["Total Hours", `${reportData.totalHours}`],
-      ["Practical Days", `${reportData.practicalDays}`],
-      ["Consistency", `${reportData.consistency}%`],
-      ["AI Verification Score", `${reportData.verificationScore}%`]
+      ["Days Studied", `${reportData.studied_days}`],
+      ["Days Verified", `${reportData.verified_days}`],
+      ["Days Wasted", `${reportData.wasted_days}`],
+      ["Total Hours", `${reportData.total_hours}`],
+      ["Practical Days", `${reportData.practical_count}`],
+      ["Consistency", `${reportData.consistency_pct}%`],
+      ["AI Verification Score", `${reportData.verification_score}%`]
     ];
 
     autoTable(doc, {
@@ -120,7 +114,6 @@ export default function ReportPage() {
   return (
     <div className="flex min-h-screen items-start justify-center bg-[#F8FAFC] p-4 md:p-8 font-[family-name:var(--font-source-sans)] relative overflow-hidden">
       
-      {/* Background Orbs */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-200/50 rounded-full blur-[100px] z-0"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-sky-200/50 rounded-full blur-[100px] z-0"></div>
 
@@ -151,19 +144,19 @@ export default function ReportPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.06)] p-5 rounded-2xl text-center">
             <p className="text-gray-500 text-sm font-semibold mb-1">Studied</p>
-            <p className="text-3xl font-bold text-[#0A1628]">{reportData.studiedDays} <span className="text-sm text-gray-400 font-normal">Days</span></p>
+            <p className="text-3xl font-bold text-[#0A1628]">{reportData.studied_days} <span className="text-sm text-gray-400 font-normal">Days</span></p>
           </div>
           <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.06)] p-5 rounded-2xl text-center">
             <p className="text-gray-500 text-sm font-semibold mb-1">Verified</p>
-            <p className="text-3xl font-bold text-emerald-600">{reportData.verifiedDays} <span className="text-sm text-gray-400 font-normal">Days</span></p>
+            <p className="text-3xl font-bold text-emerald-600">{reportData.verified_days} <span className="text-sm text-gray-400 font-normal">Days</span></p>
           </div>
           <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.06)] p-5 rounded-2xl text-center">
             <p className="text-gray-500 text-sm font-semibold mb-1">Wasted</p>
-            <p className="text-3xl font-bold text-red-500">{reportData.wastedDays} <span className="text-sm text-gray-400 font-normal">Days</span></p>
+            <p className="text-3xl font-bold text-red-500">{reportData.wasted_days} <span className="text-sm text-gray-400 font-normal">Days</span></p>
           </div>
           <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.06)] p-5 rounded-2xl text-center">
             <p className="text-gray-500 text-sm font-semibold mb-1">Hours</p>
-            <p className="text-3xl font-bold text-[#38BDF8]">{reportData.totalHours} <span className="text-sm text-gray-400 font-normal">Hrs</span></p>
+            <p className="text-3xl font-bold text-[#38BDF8]">{reportData.total_hours} <span className="text-sm text-gray-400 font-normal">Hrs</span></p>
           </div>
         </div>
 
@@ -174,20 +167,20 @@ export default function ReportPage() {
           <div className="mb-6">
             <div className="flex justify-between text-sm font-bold mb-2">
               <span className="text-gray-600">Consistency</span>
-              <span className="text-[#38BDF8]">{reportData.consistency}%</span>
+              <span className="text-[#38BDF8]">{reportData.consistency_pct}%</span>
             </div>
             <div className="w-full bg-white/50 border border-white/80 rounded-full h-3 backdrop-blur-sm overflow-hidden">
-              <div className="bg-[#38BDF8] h-3 rounded-full" style={{ width: `${reportData.consistency}%` }}></div>
+              <div className="bg-[#38BDF8] h-3 rounded-full" style={{ width: `${reportData.consistency_pct}%` }}></div>
             </div>
           </div>
 
           <div>
             <div className="flex justify-between text-sm font-bold mb-2">
               <span className="text-gray-600">AI Verification Score</span>
-              <span className="text-emerald-600">{reportData.verificationScore}%</span>
+              <span className="text-emerald-600">{reportData.verification_score}%</span>
             </div>
             <div className="w-full bg-white/50 border border-white/80 rounded-full h-3 backdrop-blur-sm overflow-hidden">
-              <div className="bg-emerald-500 h-3 rounded-full" style={{ width: `${reportData.verificationScore}%` }}></div>
+              <div className="bg-emerald-500 h-3 rounded-full" style={{ width: `${reportData.verification_score}%` }}></div>
             </div>
           </div>
         </div>
