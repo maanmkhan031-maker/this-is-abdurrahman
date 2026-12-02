@@ -11,12 +11,29 @@ export default function DashboardPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [todayLog, setTodayLog] = useState<any>(null);
-  // Stats state updated to handle the new logic
   const [stats, setStats] = useState({ streak: 0, studiedThisMonth: 0, daysPassed: 1, verified: 0 });
   const [heatmapData, setHeatmapData] = useState<any[]>([]);
+  const [cyberNews, setCyberNews] = useState<string[]>([]);
   
   const supabase = createClient();
   const router = useRouter();
+
+  // Cyber News Fetch
+  useEffect(() => {
+    const fetchNews = async () => {
+      try {
+        const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://feeds.feedburner.com/TheHackersNews");
+        const data = await res.json();
+        if (data.items) {
+          const titles = data.items.slice(0, 5).map((item: any) => item.title);
+          setCyberNews(titles);
+        }
+      } catch (error) {
+        console.error("News fetch failed", error);
+      }
+    };
+    fetchNews();
+  }, []);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -30,12 +47,9 @@ export default function DashboardPage() {
       
       const today = new Date();
       const todayString = today.toISOString().split("T")[0];
-      const currentDayOfMonth = today.getDate(); // Aaj ki tareekh (e.g. 14)
-      
-      // Is mahine ka pehla din nikalne ke liye
+      const currentDayOfMonth = today.getDate();
       const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split("T")[0];
       
-      // Database se saare logs fetch karein
       const { data: logs } = await supabase
         .from("daily_logs")
         .select("*")
@@ -43,34 +57,26 @@ export default function DashboardPage() {
         .order("log_date", { ascending: false });
 
       if (logs && logs.length > 0) {
-        // Aaj ka log dhoondein
         const todayData = logs.find(log => log.log_date === todayString);
         setTodayLog(todayData);
 
-        // Is mahine ke sirf wo logs filter karein jo aaj tak ke hain
         const currentMonthLogs = logs.filter(log => log.log_date >= firstDayOfMonth && log.log_date <= todayString);
-        
-        // Is mahine mein kitne din parha (Studied)
         const studiedThisMonthCount = currentMonthLogs.filter(l => l.status === 'studied').length;
-        
-        // Total verified logs (all time)
         const verifiedCount = logs.filter(l => l.verification_status === 'verified').length;
         
         setStats({
           streak: 0, 
           studiedThisMonth: studiedThisMonthCount,
-          daysPassed: currentDayOfMonth, // Aaj ki tareekh (14)
+          daysPassed: currentDayOfMonth,
           verified: verifiedCount
         });
 
-        // Heatmap ke liye data
         const heatmapFormatted = logs.map(log => ({
           date: log.log_date,
           count: log.status === 'studied' ? (log.verification_status === 'verified' ? 3 : 2) : 1
         }));
         setHeatmapData(heatmapFormatted);
       } else {
-        // Agar koi log nahi hai, to bas mahine ke din set karein
         setStats(prev => ({ ...prev, daysPassed: currentDayOfMonth }));
       }
       
@@ -89,7 +95,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] font-[family-name:var(--font-source-sans)] relative overflow-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] font-[family-name:var(--font-source-sans)] relative overflow-hidden pb-12">
       
       {/* Background Orbs */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-200/50 rounded-full blur-[100px] z-0"></div>
@@ -98,7 +104,7 @@ export default function DashboardPage() {
       <div className="relative z-10">
         
         {/* Transparent Glass Header */}
-        <header className="bg-white/40 backdrop-blur-lg border-b border-white/60 sticky top-0 shadow-[0_4px_30px_rgba(0,0,0,0.03)]">
+        <header className="bg-white/40 backdrop-blur-lg border-b border-white/60 sticky top-0 shadow-[0_4px_30px_rgba(0,0,0,0.03)] z-40">
           <div className="max-w-5xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex items-center gap-4">
               <div className="w-10 h-10 bg-[#0A1628] text-white rounded-lg flex items-center justify-center text-xl font-bold shadow-md">
@@ -126,7 +132,7 @@ export default function DashboardPage() {
 
         <main className="max-w-5xl mx-auto px-6 py-10">
           
-          {/* Welcome Section (Scholar replaced with Abd-ur-Rahman) */}
+          {/* Welcome Section */}
           <div className="mb-10">
             <h2 className="text-3xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628]">
               Welcome back, Abd-ur-Rahman.
@@ -144,7 +150,6 @@ export default function DashboardPage() {
               </div>
             </div>
             
-            {/* Total Studied Logic Added Here */}
             <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6">
               <p className="text-xs font-bold tracking-widest text-gray-500 uppercase mb-1">Days Studied</p>
               <div className="flex items-baseline gap-2">
@@ -225,6 +230,21 @@ export default function DashboardPage() {
           )}
 
         </main>
+
+        {/* Cyber Security News Ribbon */}
+        <div className="fixed bottom-0 left-0 w-full bg-[#0A1628] text-[#38BDF8] overflow-hidden border-t border-[#38BDF8]/30 py-2 z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.2)]">
+          <div className="animate-marquee whitespace-nowrap flex gap-10">
+            {cyberNews.map((news, i) => (
+              <span key={i} className="text-sm font-semibold tracking-wide">
+                🔒 {news}
+              </span>
+            ))}
+            {cyberNews.length === 0 && (
+              <span className="text-sm font-semibold">Loading latest cyber security updates...</span>
+            )}
+          </div>
+        </div>
+
       </div>
     </div>
   );
