@@ -4,11 +4,11 @@ import { getPakistanDate } from "@/utils/date";
 
 export async function GET(req: NextRequest) {
   try {
-    // 1. Security Check (Header check)
-    const authHeader = req.headers.get('authorization');
-    const expectedToken = `Bearer ${process.env.CRON_SECRET || 'my_super_secret_key_123'}`;
+        // Naya Security Check (URL Parameter)
+    const { searchParams } = new URL(req.url);
+    const secret = searchParams.get('key');
     
-    if (authHeader !== expectedToken) {
+    if (secret !== 'my_super_secret_key_123') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
