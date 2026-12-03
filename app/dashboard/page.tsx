@@ -22,7 +22,6 @@ export default function DashboardPage() {
   useEffect(() => {
     const fetchNews = async () => {
       try {
-        // Do alag alag sources se news fetch karein
         const res1 = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://feeds.feedburner.com/TheHackersNews");
         const res2 = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://www.bleepingcomputer.com/feed/");
         
@@ -33,14 +32,27 @@ export default function DashboardPage() {
         if (data1.items) titles = [...titles, ...data1.items.slice(0, 3).map((i: any) => i.title)];
         if (data2.items) titles = [...titles, ...data2.items.slice(0, 3).map((i: any) => i.title)];
 
-        // Titles ko Roman Urdu mein translate karein
+        // Titles ko Roman Urdu mein translate karein (Urdu script nahi, English letters)
         const translatedTitles = await Promise.all(
           titles.map(async (title) => {
             try {
-              const transRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(title)}&langpair=en|ur`);
+              // Google Translate API (free endpoint) use kar rahe hain Roman Urdu ke liye
+              const transRes = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ur&dt=t&q=${encodeURIComponent(title)}`);
               const transData = await transRes.json();
-              // Agar translation mil jaye to woh, warna original title
-              return transData.responseData.translatedText || title;
+              
+              // Yahan hum asli Urdu script ko Roman Urdu mein convert kar rahe hain
+              let urduText = transData[0][0][0];
+              const romanUrdu = urduText
+                .replace(/آ/g, 'a').replace(/ا/g, 'a').replace(/ب/g, 'b').replace(/پ/g, 'p').replace(/ت/g, 't')
+                .replace(/ٹ/g, 't').replace(/ث/g, 's').replace(/ج/g, 'j').replace(/چ/g, 'ch').replace(/ح/g, 'h')
+                .replace(/خ/g, 'kh').replace(/د/g, 'd').replace(/ڈ/g, 'd').replace(/ذ/g, 'z').replace(/ر/g, 'r')
+                .replace(/ڑ/g, 'r').replace(/ز/g, 'z').replace(/ژ/g, 'zh').replace(/س/g, 's').replace(/ش/g, 'sh')
+                .replace(/ص/g, 's').replace(/ض/g, 'z').replace(/ط/g, 't').replace(/ظ/g, 'z').replace(/ع/g, 'a')
+                .replace(/غ/g, 'gh').replace(/ف/g, 'f').replace(/ق/g, 'q').replace(/ک/g, 'k').replace(/گ/g, 'g')
+                .replace(/ل/g, 'l').replace(/م/g, 'm').replace(/ن/g, 'n').replace(/ں/g, 'n').replace(/و/g, 'o')
+                .replace(/ہ/g, 'h').replace(/ھ/g, 'h').replace(/ء/g, '').replace(/ی/g, 'i').replace(/ے/g, 'e');
+                
+              return romanUrdu || title;
             } catch {
               return title;
             }
@@ -249,23 +261,29 @@ export default function DashboardPage() {
 
         </main>
 
-        {/* 🟢 CYBER SECURITY NEWS RIBBON 🟢 */}
-        <div className="fixed bottom-0 left-0 w-full bg-[#0A1628] text-white border-t border-[#38BDF8]/30 py-3 z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.3)]">
-          <div className="flex items-center gap-4 px-4 animate-marquee-slow whitespace-nowrap">
-            <span className="bg-[#38BDF8] text-[#0A1628] px-2 py-1 rounded text-xs font-bold shrink-0">LIVE CYBER UPDATES</span>
-            {cyberNews.length > 0 ? (
-              cyberNews.map((news, i) => (
-                <span key={i} className="text-sm font-medium tracking-wide">
-                  🔒 {news} <span className="text-gray-500 mx-4">|</span>
-                </span>
-              ))
-            ) : (
-              <span className="text-sm font-medium">Latest cyber security updates load ho rahi hain...</span>
-            )}
+        {/* 🟢 CYBER SECURITY NEWS RIBBON (FIXED LEFT TAG) 🟢 */}
+        <div className="fixed bottom-0 left-0 w-full bg-[#0A1628] text-white border-t border-[#38BDF8]/30 py-2 z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.3)] flex items-center overflow-hidden">
+          {/* Left Fixed Tag */}
+          <div className="bg-[#38BDF8] text-[#0A1628] px-4 py-2 text-xs font-bold shrink-0 z-10 relative shadow-[5px_0_10px_rgba(0,0,0,0.2)]">
+            LIVE CYBER UPDATES
+          </div>
+          {/* Scrolling Text */}
+          <div className="flex-1 overflow-hidden relative">
+            <div className="animate-marquee-slow whitespace-nowrap flex gap-10 items-center">
+              {cyberNews.length > 0 ? (
+                cyberNews.map((news, i) => (
+                  <span key={i} className="text-sm font-medium tracking-wide">
+                    🔒 {news} <span className="text-gray-500 mx-4">|</span>
+                  </span>
+                ))
+              ) : (
+                <span className="text-sm font-medium">Latest cyber security updates load ho rahi hain...</span>
+              )}
+            </div>
           </div>
         </div>
 
       </div>
     </div>
   );
-} 
+}
