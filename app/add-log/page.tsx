@@ -18,7 +18,7 @@ export default function AddLogPage() {
   const supabase = createClient();
   const router = useRouter();
 
-  // Date automatically aaj ki set karein
+  // Date automatically aaj ki set karein (Pakistan Time)
   useEffect(() => {
     const today = new Date();
     const pktOffset = 5 * 60 * 60 * 1000;
@@ -50,7 +50,7 @@ export default function AddLogPage() {
       return;
     }
 
-    // Data insert karein (ab unique constraint nahi hai, isliye multiple entries ho sakti hain)
+    // 1. Daily Log insert karein
     const { error } = await supabase.from("daily_logs").insert([
       {
         user_id: user.id,
@@ -67,10 +67,31 @@ export default function AddLogPage() {
     if (error) {
       setMessage("Error: " + error.message);
       setLoading(false);
-    } else {
-      setMessage("Log successfully saved! Redirecting...");
-      setTimeout(() => router.push("/quiz"), 1500);
+      return;
     }
+
+    // 2. Agar skill select ki gayi hai, to us skill ka level update karein
+    if (status === "studied" && selectedSkill) {
+      const { data: skillData } = await supabase
+        .from("skills")
+        .select("level")
+        .eq("id", selectedSkill)
+        .single();
+
+      if (skillData) {
+        let newLevel = skillData.level;
+        const addedLevel = Math.floor(parseFloat(hours) / 5);
+        newLevel = Math.min(5, newLevel + addedLevel);
+
+        await supabase
+          .from("skills")
+          .update({ level: newLevel })
+          .eq("id", selectedSkill);
+      }
+    }
+
+    setMessage("Log successfully saved! Redirecting...");
+    setTimeout(() => router.push("/quiz"), 1500);
   };
 
   return (
@@ -91,16 +112,18 @@ export default function AddLogPage() {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              
+              {/* DATE FIELD - Auto Selected */}
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Date</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">Date (Auto-Selected)</label>
                 <input
                   type="date"
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-4 py-3 bg-white/50 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 transition-all backdrop-blur-sm"
-                  required
+                  readOnly
+                  className="w-full px-4 py-3 bg-gray-100 border border-gray-300 rounded-lg text-gray-600 cursor-not-allowed transition-all backdrop-blur-sm"
                 />
               </div>
+
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1">Status</label>
                 <select
@@ -140,15 +163,15 @@ export default function AddLogPage() {
                   />
                 </div>
                 
-                {/* Naya Skill Selection Box */}
+                {/* Skill Selection Box - ALL ENGLISH */}
                 <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-4">
-                  <label className="block text-sm font-semibold text-blue-800 mb-2">Yeh topic kis Skill ka hissa hai? (Optional)</label>
+                  <label className="block text-sm font-semibold text-blue-800 mb-2">Which skill does this topic belong to? (Optional)</label>
                   <select
                     value={selectedSkill}
                     onChange={(e) => setSelectedSkill(e.target.value)}
                     className="w-full px-4 py-3 bg-white/80 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 transition-all backdrop-blur-sm"
                   >
-                    <option value="">-- Koi skill select na karein --</option>
+                    <option value="">-- Do not link to any skill --</option>
                     {skillsList.map((skill) => (
                       <option key={skill.id} value={skill.id}>{skill.name}</option>
                     ))}
