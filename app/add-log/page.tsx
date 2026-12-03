@@ -10,15 +10,34 @@ export default function AddLogPage() {
   const [hours, setHours] = useState("");
   const [whatLearned, setWhatLearned] = useState("");
   const [practicalWork, setPracticalWork] = useState("");
+  const [selectedSkill, setSelectedSkill] = useState("");
+  const [skillsList, setSkillsList] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   
   const supabase = createClient();
   const router = useRouter();
 
+  // Date automatically aaj ki set karein
   useEffect(() => {
-    setDate(new Date().toISOString().split("T")[0]);
-  }, []);
+    const today = new Date();
+    const pktOffset = 5 * 60 * 60 * 1000;
+    const pkt = new Date(today.getTime() + pktOffset);
+    setDate(pkt.toISOString().split("T")[0]);
+
+    // Skills fetch karein
+    const fetchSkills = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase
+          .from("skills")
+          .select("*")
+          .eq("user_id", user.id);
+        if (data) setSkillsList(data);
+      }
+    };
+    fetchSkills();
+  }, [supabase]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,6 +50,7 @@ export default function AddLogPage() {
       return;
     }
 
+    // Data insert karein (ab unique constraint nahi hai, isliye multiple entries ho sakti hain)
     const { error } = await supabase.from("daily_logs").insert([
       {
         user_id: user.id,
@@ -39,6 +59,7 @@ export default function AddLogPage() {
         hours: status === "studied" ? parseFloat(hours) : 0,
         what_learned: status === "studied" ? whatLearned : null,
         practical_work: status === "studied" ? practicalWork : null,
+        skill_id: status === "studied" && selectedSkill ? selectedSkill : null,
         waste_reason: status === "wasted" ? whatLearned : null,
       },
     ]);
@@ -61,7 +82,6 @@ export default function AddLogPage() {
 
       <div className="w-full max-w-2xl relative z-10">
         
-        {/* Transparent Glass Card */}
         <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.08)] p-8 md:p-10 rounded-2xl">
           
           <div className="mb-8 border-b border-white/60 pb-4 text-center">
@@ -119,6 +139,22 @@ export default function AddLogPage() {
                     required
                   />
                 </div>
+                
+                {/* Naya Skill Selection Box */}
+                <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-4">
+                  <label className="block text-sm font-semibold text-blue-800 mb-2">Yeh topic kis Skill ka hissa hai? (Optional)</label>
+                  <select
+                    value={selectedSkill}
+                    onChange={(e) => setSelectedSkill(e.target.value)}
+                    className="w-full px-4 py-3 bg-white/80 border border-white/80 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#38BDF8] text-gray-900 transition-all backdrop-blur-sm"
+                  >
+                    <option value="">-- Koi skill select na karein --</option>
+                    {skillsList.map((skill) => (
+                      <option key={skill.id} value={skill.id}>{skill.name}</option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">Practical Work (Optional)</label>
                   <textarea
