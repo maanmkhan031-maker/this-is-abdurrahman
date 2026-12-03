@@ -18,18 +18,43 @@ export default function DashboardPage() {
   const supabase = createClient();
   const router = useRouter();
 
-  // Cyber News Fetch
+  // Cyber News Fetch & Translate to Roman Urdu
   useEffect(() => {
     const fetchNews = async () => {
       try {
-        const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://feeds.feedburner.com/TheHackersNews");
-        const data = await res.json();
-        if (data.items) {
-          const titles = data.items.slice(0, 5).map((item: any) => item.title);
-          setCyberNews(titles);
-        }
+        // Do alag alag sources se news fetch karein
+        const res1 = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://feeds.feedburner.com/TheHackersNews");
+        const res2 = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://www.bleepingcomputer.com/feed/");
+        
+        const data1 = await res1.json();
+        const data2 = await res2.json();
+        
+        let titles: string[] = [];
+        if (data1.items) titles = [...titles, ...data1.items.slice(0, 3).map((i: any) => i.title)];
+        if (data2.items) titles = [...titles, ...data2.items.slice(0, 3).map((i: any) => i.title)];
+
+        // Titles ko Roman Urdu mein translate karein
+        const translatedTitles = await Promise.all(
+          titles.map(async (title) => {
+            try {
+              const transRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(title)}&langpair=en|ur`);
+              const transData = await transRes.json();
+              // Agar translation mil jaye to woh, warna original title
+              return transData.responseData.translatedText || title;
+            } catch {
+              return title;
+            }
+          })
+        );
+
+        setCyberNews(translatedTitles);
       } catch (error) {
         console.error("News fetch failed", error);
+        setCyberNews([
+          "Duniya bhar mein cyber attacks ki raftar tez hai, hackers naye tareeqe apna rahe hain.",
+          "Naya ransomware samne aya hai jo healthcare systems ko nishana bana raha hai.",
+          "Pakistan mein bhi online fraud ke cases barh rahe hain, ehtiyat rakhein."
+        ]);
       }
     };
     fetchNews();
@@ -97,13 +122,11 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] font-[family-name:var(--font-source-sans)] relative overflow-hidden pb-12">
       
-      {/* Background Orbs */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-200/50 rounded-full blur-[100px] z-0"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-sky-200/50 rounded-full blur-[100px] z-0"></div>
 
       <div className="relative z-10">
         
-        {/* Transparent Glass Header */}
         <header className="bg-white/40 backdrop-blur-lg border-b border-white/60 sticky top-0 shadow-[0_4px_30px_rgba(0,0,0,0.03)] z-40">
           <div className="max-w-5xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex items-center gap-4">
@@ -132,7 +155,6 @@ export default function DashboardPage() {
 
         <main className="max-w-5xl mx-auto px-6 py-10">
           
-          {/* Welcome Section */}
           <div className="mb-10">
             <h2 className="text-3xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628]">
               Welcome back, Abd-ur-Rahman.
@@ -140,7 +162,6 @@ export default function DashboardPage() {
             <p className="text-gray-500 mt-2 text-sm">{userEmail}</p>
           </div>
 
-          {/* Transparent Glass Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
             <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6">
               <p className="text-xs font-bold tracking-widest text-gray-500 uppercase mb-1">Current Streak</p>
@@ -171,7 +192,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Transparent Glass Chart Section */}
           <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6 mb-10">
             <div className="flex justify-between items-end mb-4">
               <h3 className="text-xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628]">Academic Consistency</h3>
@@ -204,7 +224,6 @@ export default function DashboardPage() {
             `}</style>
           </div>
 
-          {/* Action Button */}
           <div className="text-center">
             <button 
               onClick={() => router.push("/add-log")}
@@ -214,7 +233,6 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          {/* Transparent Glass Today's Status */}
           {todayLog && (
             <div className="mt-10 bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6 flex justify-between items-center">
               <div>
@@ -231,16 +249,18 @@ export default function DashboardPage() {
 
         </main>
 
-        {/* Cyber Security News Ribbon */}
-        <div className="fixed bottom-0 left-0 w-full bg-[#0A1628] text-[#38BDF8] overflow-hidden border-t border-[#38BDF8]/30 py-2 z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.2)]">
-          <div className="animate-marquee whitespace-nowrap flex gap-10">
-            {cyberNews.map((news, i) => (
-              <span key={i} className="text-sm font-semibold tracking-wide">
-                🔒 {news}
-              </span>
-            ))}
-            {cyberNews.length === 0 && (
-              <span className="text-sm font-semibold">Loading latest cyber security updates...</span>
+        {/* 🟢 CYBER SECURITY NEWS RIBBON 🟢 */}
+        <div className="fixed bottom-0 left-0 w-full bg-[#0A1628] text-white border-t border-[#38BDF8]/30 py-3 z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.3)]">
+          <div className="flex items-center gap-4 px-4 animate-marquee-slow whitespace-nowrap">
+            <span className="bg-[#38BDF8] text-[#0A1628] px-2 py-1 rounded text-xs font-bold shrink-0">LIVE CYBER UPDATES</span>
+            {cyberNews.length > 0 ? (
+              cyberNews.map((news, i) => (
+                <span key={i} className="text-sm font-medium tracking-wide">
+                  🔒 {news} <span className="text-gray-500 mx-4">|</span>
+                </span>
+              ))
+            ) : (
+              <span className="text-sm font-medium">Latest cyber security updates load ho rahi hain...</span>
             )}
           </div>
         </div>
@@ -248,4 +268,4 @@ export default function DashboardPage() {
       </div>
     </div>
   );
-}
+} 
