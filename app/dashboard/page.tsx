@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import CalendarHeatmap from "react-calendar-heatmap";
 import "react-calendar-heatmap/dist/styles.css";
 import MonthlyReportPopup from "../components/MonthlyReportPopup";
+import { hadiths } from "../data/hadiths";
 
 export default function DashboardPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -14,11 +15,27 @@ export default function DashboardPage() {
   const [stats, setStats] = useState({ streak: 0, studiedThisMonth: 0, daysPassed: 1, verified: 0 });
   const [heatmapData, setHeatmapData] = useState<any[]>([]);
   const [cyberNews, setCyberNews] = useState<string[]>([]);
+  const [dailyHadith, setDailyHadith] = useState<any>(null);
+  const [pakNews, setPakNews] = useState<any[]>([]);
+  const [isNightTime, setIsNightTime] = useState(false);
   
   const supabase = createClient();
   const router = useRouter();
 
-  // Cyber News Fetch (English Only)
+  // Daily Hadith Logic
+  useEffect(() => {
+    const today = new Date().getDate();
+    const index = today % hadiths.length;
+    setDailyHadith(hadiths[index]);
+
+    // Check karein ke raat 9 baje se subah 9 baje tak ka waqt hai ya nahi
+    const currentHour = new Date().getHours();
+    if (currentHour >= 21 || currentHour < 9) {
+      setIsNightTime(true);
+    }
+  }, []);
+
+  // Cyber News Fetch
   useEffect(() => {
     const fetchNews = async () => {
       try {
@@ -35,15 +52,37 @@ export default function DashboardPage() {
         setCyberNews(titles);
       } catch (error) {
         console.error("News fetch failed", error);
-        setCyberNews([
-          "Global cyber attacks are on the rise, hackers are finding new ways.",
-          "New ransomware targets healthcare systems worldwide.",
-          "Online fraud cases are increasing, stay safe and vigilant."
-        ]);
+        setCyberNews(["Global cyber attacks are on the rise.", "New ransomware targets healthcare systems."]);
       }
     };
     fetchNews();
   }, []);
+
+  // Pakistan Headlines Fetch (Night Time)
+  useEffect(() => {
+    if (!isNightTime) return; // Agar din hai to fetch na karein
+
+    const fetchPakNews = async () => {
+      try {
+        // Dawn News ki RSS feed
+        const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://www.dawn.com/feeds/home");
+        const data = await res.json();
+        if (data.items) {
+          const headlines = data.items.slice(0, 4).map((item: any) => ({
+            title: item.title,
+            link: item.link
+          }));
+          setPakNews(headlines);
+        }
+      } catch (error) {
+        console.error("Pak news fetch failed", error);
+        setPakNews([
+          { title: "Pakistan news headlines are currently unavailable.", link: "#" },
+        ]);
+      }
+    };
+    fetchPakNews();
+  }, [isNightTime]);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -147,6 +186,18 @@ export default function DashboardPage() {
             <p className="text-gray-500 mt-2 text-sm">{userEmail}</p>
           </div>
 
+          {/* Hadees of the Day */}
+          {dailyHadith && (
+            <div className="bg-gradient-to-r from-[#0A1628] to-[#1E293B] text-white p-6 rounded-2xl shadow-lg mb-10 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-[#38BDF8]/10 rounded-bl-full pointer-events-none"></div>
+              <p className="text-[#38BDF8] text-xs font-bold tracking-widest uppercase mb-3">Hadith of the Day</p>
+              <p className="text-xl font-[family-name:var(--font-merriweather)] leading-relaxed mb-4 text-white">
+                "{dailyHadith.text}"
+              </p>
+              <p className="text-gray-400 text-sm font-semibold text-right">— {dailyHadith.reference}</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
             <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6">
               <p className="text-xs font-bold tracking-widest text-gray-500 uppercase mb-1">Current Streak</p>
@@ -176,6 +227,20 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
+
+          {/* 🟢 PAKISTAN HEADLINES (9 PM KE BAAD) 🟢 */}
+          {isNightTime && pakNews.length > 0 && (
+            <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6 mb-10">
+              <h3 className="text-xl font-[family-name:var(--font-merriweather)] font-bold text-[#0A1628] mb-4">🇵🇰 Pakistan Headlines (After 9 PM)</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {pakNews.map((news, i) => (
+                  <a key={i} href={news.link} target="_blank" rel="noopener noreferrer" className="block p-4 bg-white/60 hover:bg-white/90 border border-white/80 rounded-xl transition-all shadow-sm hover:shadow-md">
+                    <p className="text-gray-800 font-semibold leading-snug">{news.title}</p>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_8px_30px_rgba(0,0,0,0.04)] rounded-2xl p-6 mb-10">
             <div className="flex justify-between items-end mb-4">
@@ -234,13 +299,11 @@ export default function DashboardPage() {
 
         </main>
 
-        {/* 🟢 CYBER SECURITY NEWS RIBBON (ENGLISH ONLY) 🟢 */}
+        {/* Cyber Security News Ribbon (English Only) */}
         <div className="fixed bottom-0 left-0 w-full bg-[#0A1628] text-white border-t border-[#38BDF8]/30 py-2 z-50 shadow-[0_-10px_30px_rgba(0,0,0,0.3)] flex items-center overflow-hidden">
-          {/* Left Fixed Tag */}
           <div className="bg-[#38BDF8] text-[#0A1628] px-4 py-2 text-xs font-bold shrink-0 z-10 relative shadow-[5px_0_10px_rgba(0,0,0,0.2)]">
             LIVE CYBER UPDATES
           </div>
-          {/* Scrolling Text */}
           <div className="flex-1 overflow-hidden relative">
             <div className="animate-marquee-slow whitespace-nowrap flex gap-10 items-center">
               {cyberNews.length > 0 ? (
