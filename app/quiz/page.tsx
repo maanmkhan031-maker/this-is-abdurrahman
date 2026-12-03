@@ -21,9 +21,9 @@ export default function QuizPage() {
   const supabase = createClient();
   const router = useRouter();
 
-  // ANTI-CHEAT (Server Flags + Local Block)
+  // ANTI-CHEAT
   useEffect(() => {
-    if (!quizId) return; // Agar quiz start nahi hua to kuch na karein
+    if (!quizId) return;
 
     const sendFlag = async () => {
       await fetch('/api/quiz/flag', {
@@ -77,18 +77,20 @@ export default function QuizPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    const today = new Date().toISOString().split("T")[0];
-    const { data: log } = await supabase
+    // Ab hum date check nahi karenge, balke user ka LATEST log uthayenge
+    const { data: logs, error } = await supabase
       .from("daily_logs")
       .select("id")
       .eq("user_id", user.id)
-      .eq("log_date", today)
-      .single();
+      .order("created_at", { ascending: false })
+      .limit(1);
 
-    if (!log) {
-      alert("Aaj ka log nahi mila. Pehle form fill karein.");
+    if (error || !logs || logs.length === 0) {
+      alert("No logs found. Please fill the form first.");
       return router.push("/add-log");
     }
+
+    const latestLogId = logs[0].id;
 
     setLoading(true);
     
@@ -98,7 +100,7 @@ export default function QuizPage() {
 
       const res = await fetch("/api/quiz/generate", {
         method: "POST",
-        body: JSON.stringify({ logId: log.id, topic, level: 3 }),
+        body: JSON.stringify({ logId: latestLogId, topic, level: 3 }),
         signal: controller.signal
       });
       clearTimeout(timeoutId);
