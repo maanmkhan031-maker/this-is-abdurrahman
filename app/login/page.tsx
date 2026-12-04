@@ -38,16 +38,16 @@ export default function LoginPage() {
       <div 
         className="absolute inset-0 z-0 bg-cover bg-center"
         style={{ 
-          backgroundImage: "url('/login-bg.png')", // Aap yahan apni pasandeeda image ka path dalain
+          backgroundImage: "url('/login-bg.png')", 
         }}
       >
-        <div className="absolute inset-0 bg-[#0A1628]/80 backdrop-blur-sm"></div>
+        <div className="absolute inset-0 bg-[#0A1628]/70 backdrop-blur-[2px]"></div>
       </div>
 
       <div className="relative z-10 w-full max-w-md">
         
         {/* Glass Login Card */}
-        <div className="bg-[#0A1628]/60 backdrop-blur-2xl border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)] p-8 md:p-10 rounded-3xl relative overflow-hidden">
+        <div className="bg-[#0A1628]/80 backdrop-blur-xl border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)] p-8 md:p-10 rounded-3xl relative overflow-hidden">
           
           {/* Glowing Effects inside card */}
           <div className="absolute top-0 right-0 w-32 h-32 bg-red-600/20 rounded-full blur-3xl pointer-events-none"></div>
@@ -55,10 +55,10 @@ export default function LoginPage() {
 
           <div className="text-center mb-8 relative z-10">
             {/* Bismillah & Ayat */}
-            <h2 className="text-2xl text-[#E2E8F0] font-[family-name:var(--font-merriweather)] font-bold leading-relaxed mb-4">
+            <h2 className="text-3xl text-white font-[family-name:var(--font-merriweather)] font-bold leading-relaxed mb-4">
               بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ
             </h2>
-            <p className="text-white text-xl font-[family-name:var(--font-merriweather)] font-bold mb-1">
+            <p className="text-white text-2xl font-[family-name:var(--font-merriweather)] font-bold mb-2">
               وَقُل رَّبِّ زِدْنِي عِلْمًا
             </p>
             <p className="text-gray-400 text-xs mb-6">
@@ -66,13 +66,13 @@ export default function LoginPage() {
             </p>
 
             {/* Logo / Title */}
-            <div className="w-16 h-16 bg-gradient-to-br from-red-600 to-red-900 rounded-2xl flex items-center justify-center text-white mx-auto mb-4 shadow-[0_0_20px_rgba(220,38,38,0.5)]">
-              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path></svg>
+            <div className="w-14 h-14 bg-gradient-to-br from-red-600 to-red-900 rounded-xl flex items-center justify-center text-white mx-auto mb-4 shadow-[0_0_20px_rgba(220,38,38,0.5)]">
+              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path></svg>
             </div>
             <h1 className="text-2xl font-[family-name:var(--font-merriweather)] font-bold text-white">
               This Is Abd-ur-Rahman
             </h1>
-            <p className="text-gray-400 text-xs font-semibold uppercase tracking-widest mt-1">
+            <p className="text-gray-400 text-[10px] font-semibold uppercase tracking-widest mt-1">
               Student Portal
             </p>
           </div>
@@ -85,7 +85,7 @@ export default function LoginPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-4 py-3 bg-black/40 border border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 text-white transition-all placeholder-gray-500 pl-10"
+                  className="w-full px-4 py-3 bg-white/90 border border-transparent rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-900 transition-all placeholder-gray-500 pl-10"
                   placeholder="student@university.edu"
                   required
                 />
@@ -100,7 +100,7 @@ export default function LoginPage() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 bg-black/40 border border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 text-white transition-all placeholder-gray-500 pl-10"
+                  className="w-full px-4 py-3 bg-white/90 border border-transparent rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-900 transition-all placeholder-gray-500 pl-10"
                   placeholder="••••••••"
                   required
                 />
@@ -117,19 +117,11 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 bg-gradient-to-r from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 text-white rounded-xl font-bold tracking-wide transition-all shadow-[0_0_20px_rgba(220,38,38,0.4)] hover:shadow-[0_0_30px_rgba(220,38,38,0.6)] disabled:opacity-50 mt-2"
+              className="w-full py-3 px-4 bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white rounded-lg font-bold tracking-wide transition-all shadow-[0_0_20px_rgba(220,38,38,0.4)] hover:shadow-[0_0_30px_rgba(220,38,38,0.6)] disabled:opacity-50 mt-4"
             >
               {loading ? "Authenticating..." : "Access System ➔"}
             </button>
           </form>
-
-          <div className="mt-6 text-center relative z-10">
-            <span className="text-gray-500 text-sm">OR</span>
-            <button onClick={() => router.push("/dashboard")} className="w-full mt-4 py-3 px-4 bg-transparent border border-gray-600 text-gray-300 rounded-xl font-semibold hover:bg-white/5 transition-colors flex items-center justify-center gap-2">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
-              Back to Dashboard
-            </button>
-          </div>
 
         </div>
       </div>
